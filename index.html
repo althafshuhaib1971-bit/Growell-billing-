@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GROWELL THERAPY HUB - Billing & Invoice System</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #f0fdfa;
+      --accent: #0284c7;
+      --whatsapp: #16a34a;
+      --whatsapp-dark: #15803d;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* Header & Nav */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; padding: 16px 20px; position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; max-width: 1100px; margin: 0 auto; }
+    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
+    .brand p { margin: 2px 0 0; font-size: 0.78rem; opacity: 0.9; }
+
+    nav {
+      display: flex; gap: 8px; max-width: 1100px; margin: 14px auto 0; overflow-x: auto; padding-bottom: 2px;
+    }
+    nav button {
+      background: rgba(255,255,255,0.15); border: none; color: white; padding: 8px 14px;
+      border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: 0.2s;
+    }
+    nav button.active { background: white; color: var(--primary-dark); }
+
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Cards & Grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .stat-card .label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .stat-card .value { font-size: 1.45rem; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .stat-card.due .value { color: var(--danger); }
+    .stat-card.rev .value { color: var(--primary); }
+
+    .card { background: var(--card); border-radius: 12px; padding: 18px; border: 1px solid var(--border); margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: var(--primary-dark); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    /* Form Elements */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    input, select, textarea {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
+      background: #fff; color: var(--text); width: 100%;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    /* Category Pills */
+    .cat-toggle { display: flex; gap: 8px; }
+    .cat-btn {
+      flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #f1f5f9;
+      font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Quick Service Adders */
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill-btn {
+      background: var(--primary-light); color: var(--primary-dark); border: 1px solid #99f6e4;
+      padding: 6px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn:hover { background: #ccfbf1; }
+
+    /* Invoice Items Table */
+    .items-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .item-row {
+      display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 8px; align-items: center;
+      background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    @media (max-width: 600px) {
+      .item-row { grid-template-columns: 1fr 1fr; }
+      .item-row .item-name-col { grid-column: span 2; }
+    }
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-wa { background: var(--whatsapp); color: white; }
+    .btn-wa:hover { background: var(--whatsapp-dark); }
+    .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 8px 10px; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Totals Box */
+    .totals-box {
+      background: var(--primary-light); padding: 16px; border-radius: 10px; margin-top: 16px;
+      border: 1px solid #99f6e4;
+    }
+    .total-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+    .total-line.grand { font-size: 1.2rem; font-weight: 800; color: var(--primary-dark); border-top: 1px dashed #5eead4; padding-top: 8px; }
+    .total-line.balance { font-size: 1.1rem; font-weight: 700; color: var(--danger); }
+
+    /* Bill History Cards */
+    .bill-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px;
+      background: white; display: flex; flex-direction: column; gap: 10px;
+    }
+    .bill-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-due { background: #fee2e2; color: #991b1b; }
+    .bill-actions { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: white; border-radius: 14px; max-width: 550px; width: 100%; max-height: 90vh;
+      overflow-y: auto; padding: 20px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+
+    /* Printable Invoice Area */
+    #printable-invoice {
+      border: 1px solid #cbd5e1; padding: 20px; border-radius: 8px; background: white; color: #000;
+    }
+    .inv-top { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 12px; margin-bottom: 14px; }
+    .inv-top h2 { margin: 0; color: var(--primary-dark); font-size: 1.3rem; border: none; padding: 0; }
+    .inv-top p { margin: 3px 0; font-size: 0.82rem; color: #334155; }
+    .inv-meta { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 14px; }
+    .inv-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 14px; }
+    .inv-table th, .inv-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+    .inv-table th { background: #f1f5f9; }
+    .inv-summary { width: 100%; max-width: 260px; margin-left: auto; font-size: 0.9rem; }
+    .inv-summary div { display: flex; justify-content: space-between; padding: 4px 0; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-invoice, #printable-invoice * { visibility: visible; }
+      #printable-invoice { position: fixed; left: 0; top: 0; width: 100%; border: none; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1 id="hdr-name">GROWELL THERAPY HUB</h1>
+      <p id="hdr-sub">Ongallur, Pattambi • Ph: 9562 180 939</p>
+    </div>
+    <button class="btn btn-sm" style="background:white; color:var(--primary-dark);" onclick="switchTab('create')">+ New Bill</button>
+  </div>
+  <nav>
+    <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    <button data-tab="create" onclick="switchTab('create')">Create Invoice</button>
+    <button data-tab="bills" onclick="switchTab('bills')">Bills & Due Tracker</button>
+    <button data-tab="settings" onclick="switchTab('settings')">Rates & Settings</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="stats-grid">
+      <div class="stat-card rev">
+        <div class="label">Total Collected</div>
+        <div class="value" id="stat-collected">₹0</div>
+      </div>
+      <div class="stat-card due">
+        <div class="label">Total Balance Due</div>
+        <div class="value" id="stat-due">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Bills</div>
+        <div class="value" id="stat-count">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Pending Due Cases</div>
+        <div class="value" id="stat-pending-count">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Bills & Quick Actions</h2>
+      <div id="recent-bills-list"></div>
+    </div>
+  </div>
+
+  <!-- CREATE INVOICE TAB -->
+  <div id="tab-create" class="tab-content">
+    <div class="card">
+      <h2>1. Client / Patient Details</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Invoice Number (Auto)</label>
+          <input type="text" id="inv-number" readonly style="background:#f1f5f9; font-weight:700;" />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="inv-date" />
+        </div>
+        <div class="form-group">
+          <label>Patient / Client Name *</label>
+          <input type="text" id="client-name" placeholder="Enter full name" />
+        </div>
+        <div class="form-group">
+          <label>WhatsApp Phone Number *</label>
+          <input type="tel" id="client-phone" placeholder="e.g. 9876543210" />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <div class="cat-toggle">
+            <button type="button" class="cat-btn active" id="cat-child" onclick="setCategory('Child')">Child</button>
+            <button type="button" class="cat-btn" id="cat-adult" onclick="setCategory('Adult')">Adult</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Select Services / Packages (Rates are Editable)</h2>
+      <label style="display:block; margin-bottom:6px;">Quick Add Service:</label>
+      <div class="quick-pills" id="quick-service-pills"></div>
+
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <select id="service-dropdown" style="flex:2; min-width:200px;"></select>
+        <button type="button" class="btn btn-primary" onclick="addSelectedService()">+ Add Service</button>
+        <button type="button" class="btn btn-outline" onclick="addCustomRow()">+ Custom Item</button>
+      </div>
+
+      <div class="items-list" id="invoice-items-container"></div>
+
+      <div class="totals-box">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label>Discount (₹)</label>
+            <input type="number" id="inv-discount" value="0" min="0" oninput="recalculateTotals()" />
+          </div>
+          <div class="form-group">
+            <label>Amount Paid Now (₹)</label>
+            <input type="number" id="inv-paid" value="0" min="0" oninput="recalculateTotals()" />
+          </div>
+          <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="inv-mode">
+              <option value="Cash">Cash</option>
+              <option value="UPI / GPay">UPI / GPay</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>Notes / Remarks (Optional)</label>
+          <input type="text" id="inv-notes" placeholder="e.g. Initial Screening Only / Next session on Monday" />
+        </div>
+
+        <div class="total-line"><span>Subtotal:</span><strong id="disp-subtotal">₹0</strong></div>
+        <div class="total-line"><span>Discount:</span><span id="disp-discount">- ₹0</span></div>
+        <div class="total-line grand"><span>Net Payable:</span><span id="disp-net">₹0</span></div>
+        <div class="total-line"><span>Paid Amount:</span><strong style="color:var(--whatsapp);" id="disp-paid">₹0</strong></div>
+        <div class="total-line balance"><span>Balance Due:</span><span id="disp-due">₹0</span></div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-wa" style="flex:2; min-width:220px;" onclick="saveInvoice(true)">
+          💬 Save & Send Bill on WhatsApp
+        </button>
+        <button type="button" class="btn btn-primary" style="flex:1; min-width:160px;" onclick="saveInvoice(false)">
+          🖨️ Save & Print / View
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILLS & DUE TRACKER TAB -->
+  <div id="tab-bills" class="tab-content">
+    <div class="card">
+      <h2>All Bills & Due Tracker</h2>
+      <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <input type="text" id="search-bills" placeholder="Search by name, phone or bill no..." oninput="renderBillsList()" style="flex:2; min-width:200px;" />
+        <select id="filter-status" onchange="renderBillsList()" style="flex:1; min-width:140px;">
+          <option value="all">All Bills</option>
+          <option value="due">Due Pending Only</option>
+          <option value="paid">Fully Paid Only</option>
+        </select>
+      </div>
+      <div id="all-bills-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & RATE CARD TAB -->
+  <div id="tab-settings" class="tab-content">
+    <div class="card">
+      <h2>Center Details</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Center Name</label>
+          <input type="text" id="set-name" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" id="set-phone" />
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Full Address</label>
+          <input type="text" id="set-address" />
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveCenterSettings()">Save Center Details</button>
+    </div>
+
+    <div class="card">
+      <h2>Default Rate Card (Child & Adult)</h2>
+      <div id="rate-card-editor"></div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveRateCard()">Save Updated Rates</button>
+    </div>
+
+    <div class="card">
+      <h2>Backup & Data Export</h2>
+      <button class="btn btn-outline" onclick="exportCSV()">📥 Download All Bills (Excel / CSV)</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- INVOICE PREVIEW & PRINT MODAL -->
+<div class="modal-backdrop" id="invoice-modal">
+  <div class="modal">
+    <div id="printable-invoice"></div>
+    <div class="no-print" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+      <button class="btn btn-wa" style="flex:1;" id="modal-wa-btn">💬 Send Bill on WhatsApp</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="window.print()">🖨️ Print / Save PDF</button>
+      <button class="btn btn-outline" onclick="closeModal('invoice-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECORD PAYMENT MODAL -->
+<div class="modal-backdrop" id="payment-modal">
+  <div class="modal">
+    <h2 style="margin-top:0;">Record Balance Payment</h2>
+    <p id="pay-modal-info" style="font-size:0.9rem; color:var(--muted);"></p>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Amount Received Now (₹)</label>
+      <input type="number" id="pay-modal-amount" min="1" />
+    </div>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label>Payment Mode</label>
+      <select id="pay-modal-mode">
+        <option value="Cash">Cash</option>
+        <option value="UPI / GPay">UPI / GPay</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+      </select>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button class="btn btn-wa" style="flex:1;" onclick="submitBalancePayment(true)">💬 Update & Send Receipt</button>
+      <button class="btn btn-primary" onclick="submitBalancePayment(false)">Update Only</button>
+      <button class="btn btn-outline" onclick="closeModal('payment-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_SETTINGS = {
+    name: "GROWELL THERAPY HUB",
+    phone: "9562 180 939",
+    address: "Dr Sosamma Francis Memorial Building, Ongallur, Kalladipatta, Pattambi, Palakkad - 679313"
+  };
+
+  const DEFAULT_RATES = [
+    { id: "init_assess", name: "Initial Assessment / Screening", child: 300, adult: 400 },
+    { id: "speech_assess", name: "Speech & Language Assessment", child: 600, adult: 700 },
+    { id: "speech_ther", name: "Speech Therapy Session", child: 500, adult: 600 },
+    { id: "physio_assess", name: "Physiotherapy Assessment", child: 600, adult: 700 },
+    { id: "physio_ther", name: "Physiotherapy Session", child: 550, adult: 650 },
+    { id: "sensory_assess", name: "Sensory Integration Assessment", child: 650, adult: 750 },
+    { id: "sensory_ther", name: "Sensory Integration Therapy", child: 600, adult: 700 },
+    { id: "special_ed", name: "Special Education Session", child: 500, adult: 600 },
+    { id: "behav_ther", name: "Behavioral Therapy Session", child: 550, adult: 650 },
+    { id: "counseling", name: "Counseling Session", child: 600, adult: 800 },
+    { id: "daycare_half", name: "Day Care (Half Day)", child: 500, adult: 500 },
+    { id: "daycare_full", name: "Day Care (Full Day)", child: 800, adult: 800 },
+    { id: "pkg_monthly", name: "Monthly Therapy Package", child: 8000, adult: 9000 }
+  ];
+
+  let settings = JSON.parse(localStorage.getItem("growell_settings")) || DEFAULT_SETTINGS;
+  let rates = JSON.parse(localStorage.getItem("growell_rates")) || DEFAULT_RATES;
+  let bills = JSON.parse(localStorage.getItem("growell_bills")) || [];
+
+  let currentCategory = "Child";
+  let currentItems = [];
+  let activePaymentBillId = null;
+
+  function init() {
+    applySettingsToUI();
+    document.getElementById("inv-date").value = new Date().toISOString().split("T")[0];
+    generateNextInvoiceNumber();
+    populateServiceControls();
+    renderRateEditor();
+    refreshAllViews();
+  }
+
+  function applySettingsToUI() {
+    document.getElementById("hdr-name").textContent = settings.name;
+    document.getElementById("hdr-sub").textContent = `Ongallur, Pattambi • Ph: ${settings.phone}`;
+    document.getElementById("set-name").value = settings.name;
+    document.getElementById("set-phone").value = settings.phone;
+    document.getElementById("set-address").value = settings.address;
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
+    document.getElementById(`tab-${tabName}`).classList.add("active");
+    document.querySelector(`nav button[data-tab="${tabName}"]`).classList.add("active");
+    if (tabName === "create") generateNextInvoiceNumber();
+    refreshAllViews();
+  }
+
+  function generateNextInvoiceNumber() {
+    const year = new Date().getFullYear();
+    const nextNum = bills.length + 1;
+    document.getElementById("inv-number").value = `GTH-${year}-${String(nextNum).padStart(3, "0")}`;
+  }
+
+  function setCategory(cat) {
+    currentCategory = cat;
+    document.getElementById("cat-child").classList.toggle("active", cat === "Child");
+    document.getElementById("cat-adult").classList.toggle("active", cat === "Adult");
+    populateServiceControls();
+  }
+
+  function populateServiceControls() {
+    const pillsContainer = document.getElementById("quick-service-pills");
+    const dropdown = document.getElementById("service-dropdown");
+    pillsContainer.innerHTML = "";
+    dropdown.innerHTML = "";
+
+    rates.forEach((srv, idx) => {
+      const price = currentCategory === "Child" ? srv.child : srv.adult;
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${srv.name} (${currentCategory}) - ₹${price}`;
+      dropdown.appendChild(opt);
+
+      if (["init_assess", "speech_ther", "physio_ther", "sensory_ther", "special_ed", "daycare_full", "pkg_monthly"].includes(srv.id)) {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "pill-btn";
+        pill.textContent = `+ ${srv.name.split(" ")[0]} (₹${price})`;
+        pill.onclick = () => addItemToInvoice(`${srv.name} (${currentCategory})`, 1, price);
+        pillsContainer.appendChild(pill);
+      }
+    });
+  }
+
+  function addSelectedService() {
+    const idx = document.getElementById("service-dropdown").value;
+    const srv = rates[idx];
+    const price = currentCategory === "Child" ? srv.child : srv.adult;
+    addItemToInvoice(`${srv.name} (${currentCategory})`, 1, price);
+  }
+
+  function addCustomRow() {
+    addItemToInvoice("Custom Service / Package", 1, 500);
+  }
+
+  function addItemToInvoice(name, qty, rate) {
+    currentItems.push({ name, qty, rate });
+    renderInvoiceItems();
+  }
+
+  function renderInvoiceItems() {
+    const container = document.getElementById("invoice-items-container");
+    container.innerHTML = "";
+    currentItems.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `
+        <div class="item-name-col">
+          <label>Service Description</label>
+          <input type="text" value="${item.name}" oninput="updateItem(${index}, 'name', this.value)" />
+        </div>
+        <div>
+          <label>Sessions/Qty</label>
+          <input type="number" min="1" value="${item.qty}" oninput="updateItem(${index}, 'qty', Number(this.value))" />
+        </div>
+        <div>
+          <label>Rate ₹ (Editable)</label>
+          <input type="number" min="0" value="${item.rate}" oninput="updateItem(${index}, 'rate', Number(this.value))" />
+        </div>
+        <div style="padding-top:18px;">
+          <button type="button" class="btn btn-danger" onclick="removeItem(${index})">✕</button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+    recalculateTotals();
+  }
+
+  function updateItem(index, field, value) {
+    currentItems[index][field] = value;
+    recalculateTotals();
+  }
+
+  function removeItem(index) {
+    currentItems.splice(index, 1);
+    renderInvoiceItems();
+  }
+
+  function recalculateTotals() {
+    const subtotal = currentItems.reduce((sum, item) => sum + (item.qty * item.rate), 0);
+    const discount = Number(document.getElementById("inv-discount").value) || 0;
+    const net = Math.max(0, subtotal - discount);
+    const paid = Number(document.getElementById("inv-paid").value) || 0;
+    const due = Math.max(0, net - paid);
+
+    document.getElementById("disp-subtotal").textContent = `₹${subtotal}`;
+    document.getElementById("disp-discount").textContent = `- ₹${discount}`;
+    document.getElementById("disp-net").textContent = `₹${net}`;
+    document.getElementById("disp-paid").textContent = `₹${paid}`;
+    document.getElementById("disp-due").textContent = `₹${due}`;
+  }
+
+  function saveInvoice(sendWhatsAppNow) {
+    const clientName = document.getElementById("client-name").value.trim();
+    const clientPhone = document.getElementById("client-phone").value.trim();
+
+    if (!clientName || !clientPhone) {
+      alert("Please enter Patient Name and WhatsApp Number.");
+      return;
+    }
+    if (currentItems.length === 0) {
+      alert("Please add at least one service or package.");
+      return;
+    }
+
+    const subtotal = currentItems.reduce((sum, item) => sum + (item.qty * item.rate), 0);
+    const discount = Number(document.getElementById("inv-discount").value) || 0;
+    const net = Math.max(0, subtotal - discount);
+    const paid = Number(document.getElementById("inv-paid").value) || 0;
+    const due = Math.max(0, net - paid);
+
+    const bill = {
+      id: Date.now().toString(),
+      number: document.getElementById("inv-number").value,
+      date: document.getElementById("inv-date").value,
+      clientName,
+      clientPhone,
+      category: currentCategory,
+      items: JSON.parse(JSON.stringify(currentItems)),
+      subtotal,
+      discount,
+      net,
+      paid,
+      due,
+      mode: document.getElementById("inv-mode").value,
+      notes: document.getElementById("inv-notes").value.trim()
+    };
+
+    bills.unshift(bill);
+    localStorage.setItem("growell_bills", JSON.stringify(bills));
+
+    // Reset form
+    currentItems = [];
+    document.getElementById("client-name").value = "";
+    document.getElementById("client-phone").value = "";
+    document.getElementById("inv-discount").value = 0;
+    document.getElementById("inv-paid").value = 0;
+    document.getElementById("inv-notes").value = "";
+    renderInvoiceItems();
+    generateNextInvoiceNumber();
+    refreshAllViews();
+
+    openInvoiceModal(bill);
+    if (sendWhatsAppNow) {
+      sendWhatsAppBill(bill);
+    }
+  }
+
+  function formatWhatsAppPhone(phone) {
+    let digits = phone.replace(/\D/g, "");
+    if (digits.length === 10) digits = "91" + digits;
+    return digits;
+  }
+
+  function sendWhatsAppBill(bill) {
+    const itemsText = bill.items.map(i => `• ${i.name} (${i.qty} x ₹${i.rate}) = ₹${i.qty * i.rate}`).join("\n");
+    const statusLine = bill.due > 0
+      ? `*Balance Due: ₹${bill.due}*`
+      : `*Status: FULLY PAID ✅*`;
+
+    const msg = `*${settings.name}*\n${settings.address}\nPh: ${settings.phone}\n\n` +
+      `*INVOICE / RECEIPT*\n` +
+      `Bill No: *${bill.number}*\n` +
+      `Date: ${bill.date}\n` +
+      `Patient: *${bill.clientName}* (${bill.category})\n\n` +
+      `*Services:*\n${itemsText}\n\n` +
+      `Total Amount: ₹${bill.net}\n` +
+      `Amount Paid: *₹${bill.paid}* (${bill.mode})\n` +
+      `${statusLine}\n` +
+      (bill.notes ? `Note: ${bill.notes}\n` : "") +
+      `\nThank you for visiting ${settings.name}!`;
+
+    const url = `https://wa.me/${formatWhatsAppPhone(bill.clientPhone)}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  }
+
+  function sendWhatsAppDueReminder(bill) {
+    const msg = `*${settings.name}*\nPh: ${settings.phone}\n\n` +
+      `പ്രിയ ${bill.clientName},\n` +
+      `നിങ്ങളുടെ തെറാപ്പി ബിൽ നമ്പർ *${bill.number}* (${bill.date}) പ്രകാരം ആകെ തുകയായ ₹${bill.net}-ൽ ₹${bill.paid} അടച്ചിട്ടുണ്ട്.\n` +
+      `ഇനി അടയ്ക്കാനുള്ള ബാക്കി തുക (Balance Due): *₹${bill.due}* ആണ്.\n\n` +
+      `Hello ${bill.clientName}, gentle reminder regarding pending balance of *₹${bill.due}* for Bill *${bill.number}* at ${settings.name}. Kindly clear at your convenience. Thank you!`;
+
+    const url = `https://wa.me/${formatWhatsAppPhone(bill.clientPhone)}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  }
+
+  function openInvoiceModal(bill) {
+    const rowsHtml = bill.items.map((item, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${item.name}</td>
+        <td>${item.qty}</td>
+        <td>₹${item.rate}</td>
+        <td>₹${item.qty * item.rate}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("printable-invoice").innerHTML = `
+      <div class="inv-top">
+        <h2>${settings.name}</h2>
+        <p>${settings.address}</p>
+        <p>Phone: ${settings.phone}</p>
+      </div>
+      <div class="inv-meta">
+        <div>
+          <strong>Billed To:</strong><br/>
+          ${bill.clientName} (${bill.category})<br/>
+          Ph: ${bill.clientPhone}
+        </div>
+        <div style="text-align:right;">
+          <strong>Bill No: ${bill.number}</strong><br/>
+          Date: ${bill.date}<br/>
+          Mode: ${bill.mode}
+        </div>
+      </div>
+      <table class="inv-table">
+        <thead>
+          <tr><th>#</th><th>Service / Package</th><th>Qty</th><th>Rate</th><th>Total</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="inv-summary">
+        <div><span>Subtotal:</span><span>₹${bill.subtotal}</span></div>
+        <div><span>Discount:</span><span>₹${bill.discount}</span></div>
+        <div style="font-weight:700; border-top:1px solid #cbd5e1;"><span>Net Total:</span><span>₹${bill.net}</span></div>
+        <div style="color:#15803d; font-weight:700;"><span>Paid:</span><span>₹${bill.paid}</span></div>
+        <div style="color:${bill.due > 0 ? '#dc2626' : '#15803d'}; font-weight:800;">
+          <span>Balance Due:</span><span>₹${bill.due}</span>
+        </div>
+      </div>
+      ${bill.notes ? `<p style="font-size:0.82rem; margin-top:10px;"><strong>Notes:</strong> ${bill.notes}</p>` : ""}
+      <p style="text-align:center; font-size:0.78rem; color:#64748b; margin-top:18px;">
+        Thank you for choosing ${settings.name}!
+      </p>
+    `;
+
+    document.getElementById("modal-wa-btn").onclick = () => sendWhatsAppBill(bill);
+    document.getElementById("invoice-modal").classList.add("open");
+  }
+
+  function openPaymentModal(billId) {
+    const bill = bills.find(b => b.id === billId);
+    if (!bill) return;
+    activePaymentBillId = billId;
+    document.getElementById("pay-modal-info").textContent = `${bill.clientName} (${bill.number}) • Current Balance Due: ₹${bill.due}`;
+    document.getElementById("pay-modal-amount").value = bill.due;
+    document.getElementById("payment-modal").classList.add("open");
+  }
+
+  function submitBalancePayment(sendWhatsApp) {
+    const bill = bills.find(b => b.id === activePaymentBillId);
+    if (!bill) return;
+    const addAmount = Number(document.getElementById("pay-modal-amount").value) || 0;
+    if (addAmount <= 0) {
+      alert("Enter a valid amount.");
+      return;
+    }
+    bill.paid += addAmount;
+    bill.due = Math.max(0, bill.net - bill.paid);
+    bill.mode = document.getElementById("pay-modal-mode").value;
+    localStorage.setItem("growell_bills", JSON.stringify(bills));
+    closeModal("payment-modal");
+    refreshAllViews();
+    if (sendWhatsApp) sendWhatsAppBill(bill);
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  function renderBillCard(bill) {
+    const statusBadge = bill.due > 0
+      ? `<span class="badge badge-due">Due: ₹${bill.due}</span>`
+      : `<span class="badge badge-paid">Paid ✅</span>`;
+
+    return `
+      <div class="bill-card">
+        <div class="bill-header">
+          <div>
+            <strong>${bill.clientName}</strong> <span style="font-size:0.8rem; color:var(--muted);">(${bill.category})</span><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">${bill.number} • ${bill.date} • ${bill.clientPhone}</span>
+          </div>
+          <div style="text-align:right;">
+            <strong>Total: ₹${bill.net}</strong><br/>
+            ${statusBadge}
+          </div>
+        </div>
+        <div class="bill-actions">
+          <button class="btn btn-outline btn-sm" onclick='openInvoiceModal(${JSON.stringify(bill).replace(/'/g, "&#39;")})'>🖨️ View / Print</button>
+          <button class="btn btn-wa btn-sm" onclick='sendWhatsAppBill(${JSON.stringify(bill).replace(/'/g, "&#39;")})'>📄 Send Bill (WA)</button>
+          ${bill.due > 0 ? `
+            <button class="btn btn-sm" style="background:#fef3c7; color:#92400e;" onclick='sendWhatsAppDueReminder(${JSON.stringify(bill).replace(/'/g, "&#39;")})'>⏰ Due Reminder</button>
+            <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${bill.id}')">+ Record Payment</button>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function refreshAllViews() {
+    const collected = bills.reduce((s, b) => s + b.paid, 0);
+    const due = bills.reduce((s, b) => s + b.due, 0);
+    const pendingCount = bills.filter(b => b.due > 0).length;
+
+    document.getElementById("stat-collected").textContent = `₹${collected}`;
+    document.getElementById("stat-due").textContent = `₹${due}`;
+    document.getElementById("stat-count").textContent = bills.length;
+    document.getElementById("stat-pending-count").textContent = pendingCount;
+
+    const recentContainer = document.getElementById("recent-bills-list");
+    recentContainer.innerHTML = bills.length
+      ? bills.slice(0, 5).map(renderBillCard).join("")
+      : `<p style="color:var(--muted); font-size:0.9rem;">No bills yet. Click "+ New Bill" to create your first invoice.</p>`;
+
+    renderBillsList();
+  }
+
+  function renderBillsList() {
+    const q = (document.getElementById("search-bills").value || "").toLowerCase();
+    const filter = document.getElementById("filter-status").value;
+
+    const filtered = bills.filter(b => {
+      const matchText = b.clientName.toLowerCase().includes(q) || b.clientPhone.includes(q) || b.number.toLowerCase().includes(q);
+      if (!matchText) return false;
+      if (filter === "due") return b.due > 0;
+      if (filter === "paid") return b.due === 0;
+      return true;
+    });
+
+    const container = document.getElementById("all-bills-list");
+    container.innerHTML = filtered.length
+      ? filtered.map(renderBillCard).join("")
+      : `<p style="color:var(--muted); font-size:0.9rem;">No matching bills found.</p>`;
+  }
+
+  function renderRateEditor() {
+    const container = document.getElementById("rate-card-editor");
+    container.innerHTML = rates.map((r, i) => `
+      <div class="item-row" style="margin-bottom:8px;">
+        <div class="item-name-col"><strong>${r.name}</strong></div>
+        <div>
+          <label>Child (₹)</label>
+          <input type="number" id="rate-child-${i}" value="${r.child}" />
+        </div>
+        <div>
+          <label>Adult (₹)</label>
+          <input type="number" id="rate-adult-${i}" value="${r.adult}" />
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function saveRateCard() {
+    rates.forEach((r, i) => {
+      r.child = Number(document.getElementById(`rate-child-${i}`).value) || 0;
+      r.adult = Number(document.getElementById(`rate-adult-${i}`).value) || 0;
+    });
+    localStorage.setItem("growell_rates", JSON.stringify(rates));
+    populateServiceControls();
+    alert("Rates updated successfully!");
+  }
+
+  function saveCenterSettings() {
+    settings.name = document.getElementById("set-name").value.trim() || DEFAULT_SETTINGS.name;
+    settings.phone = document.getElementById("set-phone").value.trim() || DEFAULT_SETTINGS.phone;
+    settings.address = document.getElementById("set-address").value.trim() || DEFAULT_SETTINGS.address;
+    localStorage.setItem("growell_settings", JSON.stringify(settings));
+    applySettingsToUI();
+    alert("Center details saved!");
+  }
+
+  function exportCSV() {
+    if (!bills.length) { alert("No bills to export."); return; }
+    const headers = ["Bill No", "Date", "Patient", "Category", "Phone", "Total", "Paid", "Due", "Mode"];
+    const rows = bills.map(b => [b.number, b.date, `"${b.clientName}"`, b.category, b.clientPhone, b.net, b.paid, b.due, b.mode]);
+    const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Growell_Bills_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+  }
+
+  init();
+</script>
+</body>
+</html>
